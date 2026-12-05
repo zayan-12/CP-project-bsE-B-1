@@ -74,4 +74,4 @@ int addFlight(Flight *flights, int *count, int number, int hour, int minute,    
     f->type = flightType;
     (*count)++;
     return 0;
-}                                                                           //z
+ }                                                                           //z
