@@ -53,6 +53,17 @@ int readInt(const char *prompt, int low, int high)                  //H
     }
 }                                                                    //H
 
+int findSlot(int arrival, int runwayFreeTime, int flightType, int closeStart, int closeEnd)   //H
+{
+    int earliest = runwayFreeTime;
+    if (flightType == 1) earliest += SAFETY_GAP;
+    int slot = earliest;
+    if (arrival > earliest) slot = arrival;
+    if (closeEnd > closeStart && slot < closeEnd && slot + LANDING_TIME > closeStart)
+        slot = closeEnd;                     // runway closed: wait until it reopens
+    return slot;
+}                                                           //H
+
 bool isDuplicate(Flight *flights, int count, int number)     //Z
 {
     for (int i = 0; i < count; i++)
@@ -76,6 +87,47 @@ int addFlight(Flight *flights, int *count, int number, int hour, int minute,    
     (*count)++;
     return 0;
 }                                                                           //z
+
+int pickNextFlight(Flight *flights, int count, int runwayFreeTime, int closeStart, int closeEnd) //H
+{
+    int best = -1, bestSlot = 0;
+    for (int i = 0; i < count; i++) 
+    {
+        Flight *f = flights + i;
+        if (f->done) continue;
+        int slot = findSlot(f->arrival, runwayFreeTime, f->type, closeStart, closeEnd);
+        if (best == -1 || slot < bestSlot || (slot == bestSlot && f->type > (flights + best)->type)) 
+        {
+            best = i;
+            bestSlot = slot;
+        }
+    }
+    return best;
+}                                                                             //H
+
+void generateSchedule(Flight *flights, int count, int *order, int closeStart, int closeEnd)
+{
+    int runwayFreeTime = -SAFETY_GAP;
+
+    for (int i = 0; i < count; i++)
+        flights[i].done = false;
+
+    for (int step = 0; step < count; step++)
+    {
+        int idx = pickNextFlight(flights, count, runwayFreeTime, closeStart, closeEnd);
+        Flight *f = &flights[idx];
+        f->done = true;
+        order[step] = idx;
+
+        f->slot = findSlot(f->arrival, runwayFreeTime, f->type, closeStart, closeEnd);
+        f->delay = f->slot - f->arrival;
+        f->diverted = (f->delay >= f->fuel);
+
+        if (!f->diverted)
+            runwayFreeTime = f->slot + LANDING_TIME;
+    }
+}
+
 void showFlights(Flight *flights, int count)                                // z
 {
     cout << "\n" << left << setw(8) << "Flight" << setw(11) << "Type"
