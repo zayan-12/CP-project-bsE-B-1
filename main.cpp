@@ -1,5 +1,6 @@
 #include <iostream>
-#include <fstream>   // file handling (ifstream / ofstream)
+#include <fstream>  
+#include <iomanip> 
 using namespace std;
 
 const int MAX_FLIGHTS = 20;                                           //H
@@ -75,3 +76,41 @@ int addFlight(Flight *flights, int *count, int number, int hour, int minute,    
     (*count)++;
     return 0;
 }                                                                           //z
+void showFlights(Flight *flights, int count)                                // z
+{
+    cout << "\n" << left << setw(8) << "Flight" << setw(11) << "Type"
+         << setw(10) << "Request" << "Fuel (min)\n";
+    cout << "---------------------------------------------\n";
+    for (int i = 0; i < count; i++) {
+        Flight *f = flights + i;
+        cout << left << setw(8) << f->flightNo << setw(11) << (f->type == 2 ? "EMERGENCY" : "Normal");
+        showTime(f->arrival, cout);
+        cout << "     " << f->fuel << "\n";
+    }
+}                                                                      // z
+
+bool saveFlights(Flight *flights, int count)                                    //z
+{                                                            
+    ofstream out(FLIGHT_FILE);
+    if (!out) return false;
+    for (int i = 0; i < count; i++)
+        out << flights[i].flightNo << " " << flights[i].arrival / 60 << " "
+            << flights[i].arrival % 60 << " " << flights[i].fuel << " "
+            << flights[i].type << "\n";
+    out.close();
+    return true;
+}                                                                             //z
+
+int loadFlights(Flight *flights, int *count, int *skipped)                     //z
+ { 
+    ifstream in(FLIGHT_FILE);
+    if (!in) return -1;
+    *count = 0;
+    *skipped = 0;
+    int number, hour, minute, fuelLeft, flightType;
+    while (in >> number >> hour >> minute >> fuelLeft >> flightType)
+        if (addFlight(flights, count, number, hour, minute, fuelLeft, flightType) != 0)
+            (*skipped)++;
+    in.close();
+    return *count;
+}                                                                                  //z
