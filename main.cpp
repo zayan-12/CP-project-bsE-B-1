@@ -128,6 +128,70 @@ void generateSchedule(Flight *flights, int count, int *order, int closeStart, in
     }
 }                                                                        //h
 
+void updateStats(int *scheduled, int *diverted, int *totalDelay, int *maxDelay,          //R
+                 int delay, bool landed) {
+    if (landed) {
+        (*scheduled)++;
+        *totalDelay += delay;
+        if (delay > *maxDelay) *maxDelay = delay;
+    }
+    else
+        (*diverted)++;
+}                                                                                     //R
+    
+
+void printSchedule(ostream &out, Flight *flights, int *order, int count, int closeStart, int closeEnd) {    //R
+    int scheduled = 0, diverted = 0, totalDelay = 0, maxDelay = 0;
+    int emergencies = 0, lowFuel = 0;
+
+    out << "\n===== LANDING SCHEDULE =====\n";
+    if (closeEnd > closeStart) {             
+        out << "Runway closed: ";
+        showTime(closeStart, out);
+        out << " - ";
+        showTime(closeEnd, out);
+        out << "\n";
+    }
+    out << "\n";
+    out << left << setw(8) << "Flight" << setw(11) << "Type" << setw(10) << "Request"
+        << setw(10) << "Landing" << setw(7) << "Delay" << "Status\n";
+    out << "-------------------------------------------------------------\n";
+
+    for (int step = 0; step < count; step++) {
+        Flight *f = &flights[order[step]];
+
+        out << left << setw(8) << f->flightNo
+            << setw(11) << (f->type == 2 ? "EMERGENCY" : "Normal");
+        showTime(f->arrival, out);
+        out << "     ";
+
+        if (f->diverted) {
+            out << setw(10) << "--" << setw(7) << f->delay
+                << "DIVERTED (fuel only " << f->fuel << " min)\n";
+        }
+        else {
+            showTime(f->slot, out);
+            out << (f->slot >= 1440 ? "+" : " ") << "    ";   
+            out << setw(7) << f->delay << "LANDED";
+            if (f->fuel - f->delay < LOW_FUEL) {
+                out << " - WARNING: fuel very low";
+                lowFuel++;
+            }
+            out << "\n";
+            if (f->type == 2) emergencies++;
+        }
+        updateStats(&scheduled, &diverted, &totalDelay, &maxDelay, f->delay, !f->diverted);
+    }
+
+    out << "\n--- SUMMARY ---\n";
+    out << "Scheduled: " << scheduled << "   Diverted: " << diverted
+        << "   Emergencies landed: " << emergencies << "   Low-fuel landings: " << lowFuel << "\n";
+    if (scheduled > 0)
+        out << "Average delay: " << fixed << setprecision(1) << (float)totalDelay / scheduled
+            << " min   Longest delay: " << maxDelay << " min\n";
+}                                                                        //R
+
+        
 void showFlights(Flight *flights, int count)                                // z
 {
     cout << "\n" << left << setw(8) << "Flight" << setw(11) << "Type"
@@ -212,6 +276,43 @@ int main() {
             else
                 showFlights(flights, count);
         }                                                                    //z
+
+        else if (choice == 3) {                                            //R
+
+            cout << "\nRunway closure (enter duration 0 to remove it)\n";
+            int h = readInt("Closure start hour (0-23): ", 0, 23);
+            int m = readInt("Closure start minute (0-59): ", 0, 59);
+            int duration = readInt("Closed for how many minutes (0-720): ", 0, 720);
+            closeStart = h * 60 + m;
+            closeEnd = closeStart + duration;
+            if (duration == 0)
+                cout << "\nNo runway closure.\n";
+            else {
+                cout << "\nRunway will be closed ";
+                showTime(closeStart, cout);
+                cout << " - ";
+                showTime(closeEnd, cout);
+                cout << ".\n";
+            }
+        }
+        
+        else if (choice == 4) {
+            
+            if (count == 0)
+                cout << "\nNo flights yet. Add some first.\n";
+            else {
+                generateSchedule(flights, count, order, closeStart, closeEnd);
+                printSchedule(cout, flights, order, count, closeStart, closeEnd);
+
+                if (readInt("\nSave this schedule to file? (1 = Yes, 0 = No): ", 0, 1) == 1) {
+                    ofstream out(SCHEDULE_FILE);
+                    printSchedule(out, flights, order, count, closeStart, closeEnd);   
+                    out.close();
+                    cout << "Saved to " << SCHEDULE_FILE << "\n";
+                }
+            }
+        }                                                                    //R
+        
         else if (choice == 5) {                                              //z
             if (count == 0)
                 cout << "\nNothing to save yet.\n";
@@ -235,4 +336,4 @@ int main() {
 }
 
 
-        uhuyhguyhiuh76tg
+ 
