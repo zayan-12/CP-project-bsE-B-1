@@ -105,7 +105,7 @@ int pickNextFlight(Flight *flights, int count, int runwayFreeTime, int closeStar
     return best;
 }                                                                             //H
 
-void generateSchedule(Flight *flights, int count, int *order, int closeStart, int closeEnd)
+void generateSchedule(Flight *flights, int count, int *order, int closeStart, int closeEnd)   //h
 {
     int runwayFreeTime = -SAFETY_GAP;
 
@@ -126,7 +126,7 @@ void generateSchedule(Flight *flights, int count, int *order, int closeStart, in
         if (!f->diverted)
             runwayFreeTime = f->slot + LANDING_TIME;
     }
-}
+}                                                                        //h
 
 void showFlights(Flight *flights, int count)                                // z
 {
@@ -166,3 +166,55 @@ int loadFlights(Flight *flights, int *count, int *skipped)                     /
     in.close();
     return *count;
 }                                                                                  //z
+int main() {
+    Flight flights[MAX_FLIGHTS];
+    int count = 0;
+    int choice = 0;
+
+    while (choice != 7) {
+        cout << "\n1. Add  2. Show  5. Save  6. Load  7. Exit\n";
+        choice = readInt("Enter your choice: ", 1, 7);
+
+        if (choice == 1) {                                                   //z
+            cout << "\n";
+            int number = readInt("Flight number (1-9999): ", 1, 9999);
+            int hour = readInt("Requested landing hour (0-23): ", 0, 23);
+            int minute = readInt("Requested landing minute (0-59): ", 0, 59);
+            int fuelLeft = readInt("Fuel left (minutes): ", 0, 1000);
+            int flightType = readInt("Type (1 = Normal, 2 = Emergency): ", 1, 2);
+
+            int result = addFlight(flights, &count, number, hour, minute, fuelLeft, flightType);
+            if (result == 0)
+                cout << "\nFlight " << number << " added. Total flights: " << count << "\n";
+            else if (result == 2)
+                cout << "\nFlight " << number << " is already in the list.\n";
+            else if (result == 3)
+                cout << "\nFlight list is full.\n";
+            else
+                cout << "\nInvalid details. Request cancelled.\n";
+        }                                                                    //z
+        else if (choice == 2) {                                              //z
+            if (count == 0)
+                cout << "\nNo flights yet.\n";
+            else
+                showFlights(flights, count);
+        }                                                                    //z
+        else if (choice == 5) {                                              //z
+            if (count == 0)
+                cout << "\nNothing to save yet.\n";
+            else if (saveFlights(flights, count))
+                cout << "\n" << count << " flights saved to " << FLIGHT_FILE << "\n";
+            else
+                cout << "\nCould not write " << FLIGHT_FILE << "\n";
+        }                                                                    //z
+        else if (choice == 6) {                                              //z
+            int skipped = 0;
+            int loaded = loadFlights(flights, &count, &skipped);
+            if (loaded == -1)
+                cout << "\nCould not open " << FLIGHT_FILE << ". Save flights first.\n";
+            else
+                cout << "\nLoaded " << loaded << " flights, skipped " << skipped << ".\n";
+        }                                                                    //z
+    }
+    return 0;
+}
