@@ -168,11 +168,24 @@ int loadFlights(Flight *flights, int *count, int *skipped)                     /
 }                                                                                  //z
 int main() {
     Flight flights[MAX_FLIGHTS];
+    int order[MAX_FLIGHTS];
+    int closeStart = 0;
+    int closeEnd = 0;
     int count = 0;
     int choice = 0;
 
+    cout << "Welcome to SkyFlow - Single Runway Scheduler\n";
+    cout << "Flights can be entered in any order.\n";
+
     while (choice != 7) {
-        cout << "\n1. Add  2. Show  5. Save  6. Load  7. Exit\n";
+        cout << "\n===== SKYFLOW =====\n\n";
+        cout << "1. Add flight request\n";
+        cout << "2. Show flight list\n";
+        cout << "3. Set runway closure (weather / maintenance)\n";
+        cout << "4. Generate and show schedule\n";
+        cout << "5. Save flights to file\n";
+        cout << "6. Load flights from file\n";
+        cout << "7. Exit\n\n";
         choice = readInt("Enter your choice: ", 1, 7);
 
         if (choice == 1) {                                                   //z
@@ -214,7 +227,9 @@ int main() {
                 cout << "\nCould not open " << FLIGHT_FILE << ". Save flights first.\n";
             else
                 cout << "\nLoaded " << loaded << " flights, skipped " << skipped << ".\n";
-        }                                                                    //z
+        } 
+        else
+            cout << "\nShutting down SkyFlow. Safe skies!\n";                                                                   //z
     }
     return 0;
 }
